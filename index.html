@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>8th Grade Python & Cybersecurity — Interactive Review — Mr. Omar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    background: #0a0a1a;
+    color: #fff;
+    font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  input:focus, textarea:focus { outline: none; border-color: #00b4d8 !important; }
+  button { font-family: inherit; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 999px; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-up { animation: fadeUp 0.5s ease-out forwards; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+
+const SECTIONS = [
+  "welcome",
+  // --- Data & Data Viz ---
+  "data_types", "chart_picker", "graph_reading", "misleading", "corr_cause",
+  // --- Python Basics ---
+  "py_tracing", "py_debug", "py_functions", "py_matplotlib",
+  // --- Cybersecurity ---
+  "vocab_cyber", "cia_triad", "threats", "passwords", "encrypt", "decrypt", "mystery",
+  // --- Results ---
+  "results"
+];
+
+const SECTION_META = {
+  welcome:     { icon:"🚀", label:"Start",          group:"" },
+  data_types:  { icon:"🗂️", label:"Data Types",     group:"Data & Viz" },
+  chart_picker:{ icon:"📊", label:"Chart Picker",   group:"Data & Viz" },
+  graph_reading:{ icon:"📈", label:"Read Graphs",   group:"Data & Viz" },
+  misleading:  { icon:"🎭", label:"Misleading",     group:"Data & Viz" },
+  corr_cause:  { icon:"🔗", label:"Corr vs Cause",  group:"Data & Viz" },
+  py_tracing:  { icon:"🐍", label:"Trace Code",     group:"Python" },
+  py_debug:    { icon:"🐛", label:"Debug",           group:"Python" },
+  py_functions:{ icon:"⚙️", label:"Functions",      group:"Python" },
+  py_matplotlib:{ icon:"🎨", label:"Matplotlib",    group:"Python" },
+  vocab_cyber: { icon:"📖", label:"Vocabulary",     group:"Cybersecurity" },
+  cia_triad:   { icon:"🔺", label:"CIA Triad",      group:"Cybersecurity" },
+  threats:     { icon:"⚠️", label:"Threats",        group:"Cybersecurity" },
+  passwords:   { icon:"🔑", label:"Passwords",      group:"Cybersecurity" },
+  encrypt:     { icon:"🔒", label:"Encrypt",        group:"Cybersecurity" },
+  decrypt:     { icon:"🔓", label:"Decrypt",        group:"Cybersecurity" },
+  mystery:     { icon:"🕵️", label:"Mystery",       group:"Cybersecurity" },
+  results:     { icon:"🏆", label:"Results",        group:"" },
+};
+
+// --- Data & Viz Questions ---
+const DATA_TYPE_QS = [
+  { q: "A student's GPA of 3.75", opts: ["Quantitative","Qualitative"], correct: 0 },
+  { q: "Eye color: brown, blue, green", opts: ["Quantitative","Qualitative"], correct: 1 },
+  { q: "Number of pets a family owns: 0, 1, 2, 3", opts: ["Quantitative","Qualitative"], correct: 0 },
+  { q: "Favorite sport: soccer, basketball, tennis", opts: ["Quantitative","Qualitative"], correct: 1 },
+  { q: "Temperature in Austin today: 94°F", opts: ["Quantitative","Qualitative"], correct: 0 },
+  { q: "ZIP code: 78701", opts: ["Quantitative","Qualitative"], correct: 1, note: "ZIP codes are labels, not measurements — you can't average them!" },
+  { q: "Height of students in cm: 152, 160, 148", opts: ["Quantitative","Qualitative"], correct: 0 },
+  { q: "Letter grade on an essay: A, B, C", opts: ["Quantitative","Qualitative"], correct: 1 },
+];
+
+const CHART_PICKER_QS = [
+  { scenario: "A science teacher measures the heights of 150 plants and wants to see how many plants fall into each height range (40–50 cm, 50–60 cm, etc.)", correct: "Histogram", opts: ["Line Chart","Bar Chart","Histogram","Scatter Plot"], why: "A histogram groups continuous numerical data into ranges (bins) and counts how many values fall into each." },
+  { scenario: "A survey asks students which type of pet they have: Dog, Cat, Fish, or None. The teacher counts how many chose each.", correct: "Bar Chart", opts: ["Line Chart","Bar Chart","Histogram","Scatter Plot"], why: "A bar chart compares counts across categories (discrete groups)." },
+  { scenario: "You want to see how your reading minutes changed from Monday to Sunday.", correct: "Line Chart", opts: ["Line Chart","Bar Chart","Histogram","Scatter Plot"], why: "A line chart shows change over time — perfect for tracking a trend across days." },
+  { scenario: "You recorded how many hours each student studied and their quiz score, and want to see if there's a relationship.", correct: "Scatter Plot", opts: ["Line Chart","Bar Chart","Histogram","Scatter Plot"], why: "A scatter plot shows the relationship between two quantitative variables." },
+  { scenario: "You want to compare the populations of 5 different countries.", correct: "Bar Chart", opts: ["Line Chart","Bar Chart","Histogram","Scatter Plot"], why: "Countries are categories; bar charts compare values across categories." },
+  { scenario: "A teacher tracked the class average on monthly quizzes from September to May.", correct: "Line Chart", opts: ["Line Chart","Bar Chart","Histogram","Scatter Plot"], why: "Monthly quiz averages show change over time — line chart is ideal." },
+];
+
+const GRAPH_READING_QS = [
+  {
+    title: "Practice Problems vs Quiz Score",
+    xLabel: "Practice problems completed", yLabel: "Quiz score (%)",
+    points: [[2,48],[4,55],[6,57],[8,60],[10,65],[12,68],[14,72],[16,74],[18,79],[20,82],[24,88],[28,92]],
+    chartType: "scatter",
+    questions: [
+      { q: "What type of association do the data show?", opts: ["Positive","Negative","No association"], correct: 0 },
+      { q: "A student who completed 28 problems scored about:", opts: ["72%","82%","92%"], correct: 2 },
+      { q: "Can we say practice CAUSES higher scores?", opts: ["Yes — the data proves it","No — there could be confounders like sleep or tutoring"], correct: 1 },
+    ]
+  },
+  {
+    title: "Austin Monthly Temperatures",
+    xLabel: "Month", yLabel: "Mean daily max (°F)",
+    lineData: { labels: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], values: [62.5,66.5,73.3,80.3,86.9,93.2,96.6,97.8,91.4,82.5,71.5,63.9] },
+    chartType: "line",
+    questions: [
+      { q: "Which month has the highest average temperature?", opts: ["July","August","June"], correct: 1 },
+      { q: "The overall pattern across the year is:", opts: ["Rises then falls","Steadily increases","Random"], correct: 0 },
+      { q: "The temperature difference between Jan and Aug is about:", opts: ["15°F","25°F","35°F"], correct: 2 },
+    ]
+  }
+];
+
+const MISLEADING_QS = [
+  { scenario: "A bar chart comparing Instagram (61%) vs Snapchat (55%) starts the y-axis at 50% instead of 0%.", trick: "Truncated y-axis", q: "What misleading trick is being used?", opts: ["Truncated y-axis","Cherry-picked time range","Wrong chart type","Missing labels"], correct: 0 },
+  { scenario: "A line chart connects snack categories: Chips → Cookies → Fruit → Sandwich as if they're in order.", trick: "Wrong chart type", q: "What's the problem?", opts: ["Truncated y-axis","Cherry-picked time range","Wrong chart type — categories aren't sequential","Missing labels"], correct: 2 },
+  { scenario: "'Our club is exploding!' shows a chart of only the last 2 weeks of growth, ignoring the previous 3 months of decline.", trick: "Cherry-picked time", q: "What misleading trick is being used?", opts: ["Truncated y-axis","Cherry-picked time range","Dual y-axes trick","Counts vs rates confusion"], correct: 1 },
+  { scenario: "'School A has more incidents than School B' — but School A has 2,000 students and School B has 500.", trick: "Counts vs rates", q: "What's the issue?", opts: ["Cherry-picked time range","Missing labels","Counts vs rates — need per-capita","Wrong chart type"], correct: 2 },
+  { scenario: "A chart shows 'Score' on the y-axis but doesn't say what kind of score, what units, or what scale.", trick: "Missing labels", q: "What's wrong with this chart?", opts: ["Truncated y-axis","Missing labels/units","Cherry-picked time range","Counts vs rates"], correct: 1 },
+];
+
+const CORR_CAUSE_QS = [
+  { statement: "Turning the brightness up makes the screen brighter.", answer: "Causation", explain: "Direct mechanism — the setting controls the output." },
+  { statement: "Students who bring water bottles to class have higher focus scores.", answer: "Correlation", explain: "Could be that more organized students bring water AND focus better." },
+  { statement: "In summer, Austin's UV index and temperature both go up.", answer: "Correlation", explain: "Confounder: the sun's angle (season) drives both." },
+  { statement: "More short-video scrolling time is linked to less homework time in a survey.", answer: "Correlation", explain: "Confounders: time management, sports, chores, etc." },
+  { statement: "Watering a plant more makes it grow taller (in a controlled experiment).", answer: "Causation", explain: "Controlled experiment isolates the variable." },
+  { statement: "Cities with more hospitals have more crime.", answer: "Correlation", explain: "Confounder: bigger cities have more of everything." },
+];
+
+// --- Python Questions ---
+const PY_TRACING_QS = [
+  { code: `x = 10\ny = 3\nprint(x + y)\nprint(x * y)`, q: "What does this print?", opts: ["13\\n30","13\\n13","30\\n13","10 3"], correct: 0 },
+  { code: `text = "Laptop"\nprint(text[0])\nprint(text[4])`, q: "What does this print?", opts: ["L\\nt","L\\no","a\\nt","L\\np"], correct: 0 },
+  { code: `for i in range(4):\n    print(i)`, q: "What numbers are printed?", opts: ["1, 2, 3, 4","0, 1, 2, 3","0, 1, 2, 3, 4","1, 2, 3"], correct: 1 },
+  { code: `nums = [5, 10, 15]\ntotal = 0\nfor n in nums:\n    total = total + n\nprint(total)`, q: "What is printed?", opts: ["15","30","51015","5"], correct: 1 },
+  { code: `name = "Omar"\nprint(len(name))`, q: "What is printed?", opts: ["Omar","name","4","5"], correct: 2 },
+];
+
+const PY_DEBUG_QS = [
+  { code: `days  = ["Mon", "Tue", "Wed"]\ntemps = [70, 72, 68]\n\nplt.plot(days, temps)\nplt.show()`, error: "NameError: name 'plt' is not defined", q: "What's wrong and how do you fix it?", opts: ["Add import matplotlib.pyplot as plt at the top","Change plt to matplotlib","Remove plt.show()","Add print(plt)"], correct: 0 },
+  { code: `months = ["Jan","Feb","Mar","Apr","May"]\nsales  = [100, 120, 90]\n\nplt.bar(months, sales)\nplt.show()`, error: "x and y must have same length", q: "What's the problem?", opts: ["Wrong chart type","Lists have different lengths (5 months vs 3 sales)","Missing title","plt.bar should be plt.plot"], correct: 1 },
+  { code: `name = "Layla"\nprint("Hello", name)\nprint("You are learning Python!"`, error: "SyntaxError", q: "Which line has the error?", opts: ["Line 1 — missing quotes","Line 2 — wrong comma","Line 3 — missing closing parenthesis","All lines are wrong"], correct: 2 },
+  { code: `age = input("How old? ")\nprint(age + 5)`, error: "TypeError: can only concatenate str to str", q: "What's the fix?", opts: ["Change 5 to '5'","Wrap age with int(): int(age) + 5","Remove the + 5","Use print(age, 5)"], correct: 1 },
+];
+
+const PY_FUNCTIONS_QS = [
+  { code: `def add_five(n):\n    return n + 5\n\nresult = add_five(3) * 2\nprint(result)`, q: "What does this print?", opts: ["8","10","13","16"], correct: 3, explain: "add_five(3) returns 8, then 8 * 2 = 16." },
+  { code: `def compare(a, b):\n    if a > b:\n        return "first"\n    else:\n        return "second"\n\nprint(compare(10, 4))\nprint(compare(3, 9))`, q: "What two words are printed?", opts: ["first, first","second, first","first, second","second, second"], correct: 2, explain: "10>4 → first. 3 is not >9 → second." },
+  { code: `def double(x):\n    return x * 2\n\nprint(double(double(3)))`, q: "What is printed?", opts: ["6","9","12","18"], correct: 2, explain: "double(3)=6, double(6)=12." },
+  { code: `def greet(name):\n    return "Hi " + name\n\nmsg = greet("Zara")\nprint(msg + "!")`, q: "What is printed?", opts: ["Hi Zara!","Hi Zara","greet Zara!","Hi name!"], correct: 0 },
+];
+
+const PY_MPL_QS = [
+  { q: "plt.xlabel('Study Time') makes the text appear:", opts: ["As the main title","Under the x-axis","Next to the y-axis","Inside the legend"], correct: 1 },
+  { q: "A student creates a plot but no chart appears. Most likely fix:", opts: ["Add plt.show()","Add comments","Use strings for x-axis","Print the data first"], correct: 0 },
+  { q: "plt.scatter(x, y) creates a:", opts: ["Line chart","Bar chart","Scatter plot","Histogram"], correct: 2 },
+  { q: "plt.hist(data) is best for:", opts: ["Comparing categories","Showing the distribution of one variable","Change over time","Relationship between two variables"], correct: 1 },
+  { q: "To add a title to your chart you use:", opts: ["plt.name('...')","plt.head('...')","plt.title('...')","plt.label('...')"], correct: 2 },
+];
+
+// --- Cybersecurity ---
+const VOCAB_CYBER_QS = [
+  { term: "Cybersecurity", options: ["Protecting computers, networks, and data from attacks","A type of computer virus","Software that speeds up your internet","A programming language"], correct: 0 },
+  { term: "Phishing", options: ["A type of malware that locks files","Fake messages that trick you into giving up personal info","A method to speed up networks","A way to create strong passwords"], correct: 1 },
+  { term: "Encryption", options: ["Deleting files permanently","Making your internet faster","Scrambling data so only authorized people can read it","A type of firewall"], correct: 2 },
+  { term: "Social Engineering", options: ["Building social media websites","A software update process","Creating computer networks","Manipulating people to gain access to confidential info"], correct: 3 },
+  { term: "Malware", options: ["Malicious software designed to harm your device","A security tool","A type of password manager","An encryption algorithm"], correct: 0 },
+  { term: "Firewall", options: ["A wall made of fire","A barrier that filters network traffic","A type of virus","A password tool"], correct: 1 },
+];
+
+const CIA_SCENARIOS = [
+  { scenario: "A hacker reads your private messages without permission.", correct: "Confidentiality", explanation: "Only the right people should see the data." },
+  { scenario: "Someone changes your grade in the school system from a B to an F.", correct: "Integrity", explanation: "Data should be accurate and unchanged." },
+  { scenario: "A DDoS attack crashes the school website on enrollment day.", correct: "Availability", explanation: "Systems should be accessible when needed." },
+  { scenario: "A hospital's patient records are leaked online.", correct: "Confidentiality", explanation: "Patient records should be private." },
+  { scenario: "A virus corrupts a bank's transaction records, making balances wrong.", correct: "Integrity", explanation: "Financial data is no longer accurate." },
+  { scenario: "A ransomware attack locks all files on the school's server so no one can access homework.", correct: "Availability", explanation: "The files exist but can't be accessed." },
+];
+
+const THREAT_SCENARIOS = [
+  { scenario: 'You get an email: "Your account will be deleted! Click here NOW to verify!"', correct: "Phishing", options: ["Malware","Phishing","DDoS","Password Attack"] },
+  { scenario: "You download a free game from a sketchy website and now pop-ups appear everywhere.", correct: "Malware", options: ["Social Engineering","DDoS","Malware","Phishing"] },
+  { scenario: 'Someone calls pretending to be IT: "I need your password to fix a system error."', correct: "Social Engineering", options: ["Password Attack","Malware","Phishing","Social Engineering"] },
+  { scenario: "A hacker uses a program that tries millions of password combinations.", correct: "Password Attack", options: ["Phishing","Password Attack","Social Engineering","DDoS"] },
+  { scenario: "Thousands of hijacked computers flood a gaming server, making it unplayable.", correct: "DDoS", options: ["Malware","Phishing","Password Attack","DDoS"] },
+];
+
+const PASSWORD_QS = [
+  { pw: "123456", strength: "Terrible", time: "Instant", q: "How strong is this password?", opts: ["Strong","Medium","Terrible — instant to crack"], correct: 2 },
+  { pw: "fluffy", strength: "Weak", time: "< 1 second", q: "How strong?", opts: ["Strong","Weak — dictionary word","Medium"], correct: 1 },
+  { pw: "MyD0g$Buddy", strength: "Good", time: "~3 years", q: "How strong?", opts: ["Terrible","Good — mixed characters, ~3 years to crack","Uncrackable"], correct: 1 },
+  { pw: "T!g3r&Pr1nc3ss#2025", strength: "Excellent", time: "Centuries", q: "How strong?", opts: ["Weak","Medium","Excellent — centuries to crack"], correct: 2 },
+];
+
+const ENCRYPT_PROBLEMS = [
+  { plain: "PEACE", shift: 4, answer: "TIEGI" },
+  { plain: "CODE", shift: 6, answer: "IKJK" },
+  { plain: "SAFETY", shift: 10, answer: "CKLODI" },
+  { plain: "HACK", shift: 13, answer: "UNPX" },
+];
+
+const DECRYPT_PROBLEMS = [
+  { cipher: "VHFXUH", shift: 3, answer: "SECURE" },
+  { cipher: "WKLQN", shift: 3, answer: "THINK" },
+  { cipher: "JVTWBALY", shift: 7, answer: "COMPUTER" },
+  { cipher: "HBZAPU", shift: 7, answer: "AUSTIN" },
+];
+
+const MYSTERY_MESSAGES = [
+  { cipher: "DWWDFN DW GDZQ", shift: 3, answer: "ATTACK AT DAWN", hint: "A famous military command… shift = 3" },
+  { cipher: "AOPZ PZ MBU", shift: 7, answer: "THIS IS FUN", hint: "How do you feel about this? shift = 7" },
+  { cipher: "CKLODI MPYZ", shift: 10, answer: "SAFETY FIRST", hint: "A common motto… shift = 10" },
+];
+
+// ═══════════════════════════════════════════════════════════════
+// SHARED COMPONENTS
+// ═══════════════════════════════════════════════════════════════
+
+const cardStyle = { background:"rgba(255,255,255,0.02)", border:"1px solid rgba(255,255,255,0.06)", borderRadius:14, padding:"18px 20px", marginBottom:16 };
+const nextBtnStyle = { padding:"12px 36px", fontSize:15, fontWeight:700, border:"none", borderRadius:999, cursor:"pointer", background:"linear-gradient(135deg,#00b4d8,#06d6a0)", color:"#0a0a1a", letterSpacing:".03em" };
+const accentGrad = "linear-gradient(135deg,#00b4d8,#06d6a0)";
+
+function SectionHeader({ icon, title, subtitle }) {
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <div style={{ fontSize: 32, marginBottom: 6 }}>{icon}</div>
+      <h2 style={{ fontSize: 22, fontWeight: 800, color: "#fff", margin: "0 0 6px" }}>{title}</h2>
+      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.45)", margin: 0, lineHeight: 1.5 }}>{subtitle}</p>
+    </div>
+  );
+}
+
+function OptionButton({ text, selected, correct, revealed, onClick, style: extraStyle }) {
+  let bg = "rgba(255,255,255,0.04)", border = "1px solid rgba(255,255,255,0.1)", color = "rgba(255,255,255,0.85)";
+  if (selected && !revealed) { bg = "rgba(0,180,216,0.15)"; border = "1px solid #00b4d8"; color = "#fff"; }
+  if (revealed && selected && correct) { bg = "rgba(6,214,160,0.18)"; border = "1px solid #06d6a0"; color = "#06d6a0"; }
+  if (revealed && selected && !correct) { bg = "rgba(239,71,111,0.18)"; border = "1px solid #ef476f"; color = "#ef476f"; }
+  if (revealed && !selected && correct) { bg = "rgba(6,214,160,0.08)"; border = "1px solid rgba(6,214,160,0.4)"; color = "#06d6a0"; }
+  return (
+    <button onClick={onClick} disabled={revealed} style={{
+      display:"block", width:"100%", textAlign:"left", padding:"12px 16px", fontSize:14, lineHeight:1.45,
+      fontFamily:"'DM Sans',sans-serif", background:bg, border, color, borderRadius:10,
+      cursor: revealed ? "default" : "pointer", transition:"all .2s", marginBottom:8, ...extraStyle
+    }}>{text}</button>
+  );
+}
+
+function PillButton({ text, selected, correct, revealed, onClick }) {
+  let bg="rgba(255,255,255,0.04)", border="1px solid rgba(255,255,255,0.1)", color="rgba(255,255,255,0.7)";
+  if (selected && !revealed) { bg="rgba(0,180,216,0.15)"; border="1px solid #00b4d8"; color="#fff"; }
+  if (revealed && selected && correct) { bg="rgba(6,214,160,0.18)"; border="1px solid #06d6a0"; color="#06d6a0"; }
+  if (revealed && selected && !correct) { bg="rgba(239,71,111,0.18)"; border="1px solid #ef476f"; color="#ef476f"; }
+  if (revealed && !selected && correct) { bg="rgba(6,214,160,0.08)"; border="1px solid rgba(6,214,160,0.4)"; color="#06d6a0"; }
+  return <button onClick={onClick} disabled={revealed} style={{ padding:"8px 20px", fontSize:13, fontWeight:600, border, borderRadius:999, background:bg, color, cursor: revealed?"default":"pointer", transition:"all .2s" }}>{text}</button>;
+}
+
+function CodeBlock({ code }) {
+  return (
+    <pre style={{ background:"rgba(0,0,0,0.4)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:10, padding:"14px 16px", fontSize:13, lineHeight:1.6, fontFamily:"'JetBrains Mono',monospace", color:"#e0e0e0", overflowX:"auto", marginBottom:14, whiteSpace:"pre-wrap" }}>{code}</pre>
+  );
+}
+
+function BottomNav({ allAnswered, revealed, onSubmit, onNext, score, total }) {
+  return (
+    <div style={{ textAlign:"center", marginTop:20 }}>
+      {!revealed ? (
+        <button onClick={onSubmit} disabled={!allAnswered} style={{ ...nextBtnStyle, opacity: allAnswered ? 1 : 0.35, cursor: allAnswered ? "pointer" : "default" }}>Submit Answers</button>
+      ) : (
+        <div>
+          <div style={{ color:"#06d6a0", fontSize:15, fontWeight:700, marginBottom:14 }}>You got {score}/{total} correct!</div>
+          <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CipherInput({ label, correctAnswer, onResult }) {
+  const [val, setVal] = useState("");
+  const [status, setStatus] = useState(null);
+  function check() {
+    const clean = val.toUpperCase().replace(/[^A-Z]/g, "");
+    const target = correctAnswer.replace(/[^A-Z]/g, "");
+    if (clean === target) { setStatus("correct"); onResult && onResult(true); }
+    else { setStatus("wrong"); onResult && onResult(false); }
+  }
+  const borderColor = status === "correct" ? "#06d6a0" : status === "wrong" ? "#ef476f" : "rgba(255,255,255,0.12)";
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <div style={{ fontSize: 14, color: "rgba(255,255,255,0.7)", marginBottom: 8, lineHeight: 1.5 }}>{label}</div>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <input value={val} onChange={(e) => { setVal(e.target.value.toUpperCase()); setStatus(null); }}
+          onKeyDown={(e) => e.key === "Enter" && check()} placeholder="TYPE ANSWER" disabled={status === "correct"}
+          style={{ flex:1, minWidth:140, padding:"10px 14px", fontSize:16, fontFamily:"'JetBrains Mono',monospace",
+            letterSpacing:"0.15em", background:"rgba(255,255,255,0.04)", border:"2px solid "+borderColor,
+            borderRadius:10, color:"#fff", transition:"border-color .2s" }} />
+        <button onClick={check} disabled={status === "correct" || !val.trim()} style={{
+          padding:"10px 22px", fontSize:14, fontWeight:700, border:"none", borderRadius:10, cursor: status === "correct" ? "default" : "pointer",
+          background: status === "correct" ? "#06d6a0" : accentGrad, color:"#0a0a1a", opacity: !val.trim() ? 0.4 : 1,
+        }}>{status === "correct" ? "✓" : "Check"}</button>
+      </div>
+      {status === "wrong" && <div style={{ color: "#ef476f", fontSize: 13, marginTop: 6 }}>Not quite — try again!</div>}
+      {status === "correct" && <div style={{ color: "#06d6a0", fontSize: 13, marginTop: 6 }}>Correct! → {correctAnswer}</div>}
+    </div>
+  );
+}
+
+function AlphabetRef({ shift }) {
+  const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  return (
+    <div style={{ background:"rgba(0,180,216,0.06)", border:"1px solid rgba(0,180,216,0.15)", borderRadius:12, padding:"12px 14px", marginBottom:20, overflowX:"auto" }}>
+      <div style={{ fontSize:11, color:"#00b4d8", fontWeight:700, marginBottom:8, textTransform:"uppercase", letterSpacing:".08em" }}>Shift = {shift}</div>
+      <div style={{ display:"flex", gap:0, minWidth:650 }}>
+        {alpha.map((ch, i) => (
+          <div key={ch} style={{ flex:1, textAlign:"center", minWidth:22 }}>
+            <div style={{ fontSize:12, fontWeight:700, color:"rgba(255,255,255,0.8)", fontFamily:"monospace" }}>{ch}</div>
+            <div style={{ fontSize:9, color:"rgba(255,255,255,0.3)" }}>↓</div>
+            <div style={{ fontSize:12, fontWeight:700, color:"#06d6a0", fontFamily:"monospace" }}>{String.fromCharCode(((i + shift) % 26) + 65)}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MINI CHART (SVG)
+// ═══════════════════════════════════════════════════════════════
+
+function MiniScatter({ points, w=520, h=260, xLabel, yLabel }) {
+  const pad = { t:20, r:20, b:40, l:50 };
+  const xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
+  const xMin = Math.min(...xs), xMax = Math.max(...xs), yMin = Math.min(...ys)-5, yMax = Math.max(...ys)+5;
+  const sx = x => pad.l + (x - xMin) / (xMax - xMin) * (w - pad.l - pad.r);
+  const sy = y => h - pad.b - (y - yMin) / (yMax - yMin) * (h - pad.t - pad.b);
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width:"100%", maxWidth:w, display:"block", margin:"0 auto 16px" }}>
+      <rect x={pad.l} y={pad.t} width={w-pad.l-pad.r} height={h-pad.t-pad.b} fill="rgba(255,255,255,0.02)" rx="4"/>
+      {points.map(([x,y],i) => <circle key={i} cx={sx(x)} cy={sy(y)} r={5} fill="#00b4d8" opacity={0.85}/>)}
+      <text x={w/2} y={h-4} textAnchor="middle" fill="rgba(255,255,255,0.45)" fontSize={11} fontFamily="DM Sans">{xLabel}</text>
+      <text x={14} y={h/2} textAnchor="middle" fill="rgba(255,255,255,0.45)" fontSize={11} fontFamily="DM Sans" transform={`rotate(-90,14,${h/2})`}>{yLabel}</text>
+    </svg>
+  );
+}
+
+function MiniLine({ labels, values, w=540, h=240, xLabel, yLabel }) {
+  const pad = { t:20, r:20, b:44, l:50 };
+  const yMin = Math.min(...values)-5, yMax = Math.max(...values)+5;
+  const sx = i => pad.l + i / (labels.length - 1) * (w - pad.l - pad.r);
+  const sy = v => h - pad.b - (v - yMin) / (yMax - yMin) * (h - pad.t - pad.b);
+  const pathD = values.map((v,i) => `${i===0?"M":"L"}${sx(i)},${sy(v)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width:"100%", maxWidth:w, display:"block", margin:"0 auto 16px" }}>
+      <rect x={pad.l} y={pad.t} width={w-pad.l-pad.r} height={h-pad.t-pad.b} fill="rgba(255,255,255,0.02)" rx="4"/>
+      <path d={pathD} fill="none" stroke="#00b4d8" strokeWidth={2.5}/>
+      {values.map((v,i) => <circle key={i} cx={sx(i)} cy={sy(v)} r={4} fill="#06d6a0"/>)}
+      {labels.map((l,i) => <text key={i} x={sx(i)} y={h-22} textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize={9} fontFamily="DM Sans">{l}</text>)}
+      <text x={w/2} y={h-4} textAnchor="middle" fill="rgba(255,255,255,0.45)" fontSize={11} fontFamily="DM Sans">{xLabel}</text>
+      <text x={14} y={h/2} textAnchor="middle" fill="rgba(255,255,255,0.45)" fontSize={11} fontFamily="DM Sans" transform={`rotate(-90,14,${h/2})`}>{yLabel}</text>
+    </svg>
+  );
+}
+
+function MiniBar({ labels, values, w=480, h=240, xLabel, yLabel, highlight }) {
+  const pad = { t:20, r:20, b:50, l:50 };
+  const yMax = Math.max(...values) * 1.15;
+  const barW = (w - pad.l - pad.r) / labels.length * 0.65;
+  const gap = (w - pad.l - pad.r) / labels.length;
+  const sy = v => h - pad.b - (v / yMax) * (h - pad.t - pad.b);
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width:"100%", maxWidth:w, display:"block", margin:"0 auto 16px" }}>
+      <rect x={pad.l} y={pad.t} width={w-pad.l-pad.r} height={h-pad.t-pad.b} fill="rgba(255,255,255,0.02)" rx="4"/>
+      {values.map((v,i) => {
+        const x = pad.l + i * gap + (gap - barW) / 2;
+        return <g key={i}>
+          <rect x={x} y={sy(v)} width={barW} height={h-pad.b-sy(v)} fill={highlight === i ? "#ef476f" : "#00b4d8"} opacity={0.8} rx={3}/>
+          <text x={x + barW/2} y={sy(v)-5} textAnchor="middle" fill="rgba(255,255,255,0.6)" fontSize={10}>{v}</text>
+          <text x={x + barW/2} y={h-30} textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize={9} fontFamily="DM Sans">{labels[i]}</text>
+        </g>;
+      })}
+      {yLabel && <text x={14} y={h/2} textAnchor="middle" fill="rgba(255,255,255,0.45)" fontSize={11} fontFamily="DM Sans" transform={`rotate(-90,14,${h/2})`}>{yLabel}</text>}
+    </svg>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SECTION COMPONENTS
+// ═══════════════════════════════════════════════════════════════
+
+// --- WELCOME ---
+function Welcome({ onNext, studentName, setStudentName }) {
+  const groups = [
+    { label: "Data & Visualization", color: "#00b4d8", items: ["Data Types","Chart Picker","Read Graphs","Misleading Graphs","Correlation vs Causation"] },
+    { label: "Python Basics", color: "#06d6a0", items: ["Trace Code","Debugging","Functions","Matplotlib"] },
+    { label: "Cybersecurity", color: "#ef476f", items: ["Vocabulary","CIA Triad","Threats","Passwords","Encrypt","Decrypt","Mystery Messages"] },
+  ];
+  return (
+    <div style={{ textAlign:"center", maxWidth:620, margin:"0 auto" }}>
+      <div style={{ fontSize:56, marginBottom:8 }}>🧠</div>
+      <h1 style={{ fontSize:32, fontWeight:900, background:accentGrad, WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent", marginBottom:6, lineHeight:1.2 }}>8th Grade Coding Review</h1>
+      <h2 style={{ fontSize:15, fontWeight:400, color:"rgba(255,255,255,0.45)", marginBottom:28 }}>Interactive Review — Mr. Omar — Austin Peace Academy</h2>
+      <div style={{ ...cardStyle, textAlign:"left", padding:"24px" }}>
+        <div style={{ fontSize:13, color:"rgba(255,255,255,0.5)", marginBottom:18, lineHeight:1.6 }}>This site covers <strong style={{ color:"#fff" }}>16 sections</strong> across three units. Work through each section, answer questions, and see your total score at the end.</div>
+        {groups.map(g => (
+          <div key={g.label} style={{ marginBottom:14 }}>
+            <div style={{ fontSize:12, fontWeight:700, color: g.color, textTransform:"uppercase", letterSpacing:".06em", marginBottom:6 }}>{g.label}</div>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+              {g.items.map(it => <span key={it} style={{ fontSize:12, padding:"4px 10px", borderRadius:999, background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)", color:"rgba(255,255,255,0.6)" }}>{it}</span>)}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginBottom:24 }}>
+        <label style={{ fontSize:13, color:"rgba(255,255,255,0.5)", display:"block", marginBottom:8 }}>Enter your name to begin:</label>
+        <input value={studentName} onChange={e => setStudentName(e.target.value)} onKeyDown={e => e.key==="Enter" && studentName.trim() && onNext()} placeholder="Your name"
+          style={{ width:"100%", maxWidth:300, padding:"12px 16px", fontSize:16, background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.12)", borderRadius:12, color:"#fff", textAlign:"center" }} />
+      </div>
+      <button onClick={onNext} disabled={!studentName.trim()} style={{
+        padding:"14px 48px", fontSize:16, fontWeight:800, border:"none", borderRadius:999,
+        cursor: studentName.trim() ? "pointer" : "default",
+        background: studentName.trim() ? accentGrad : "rgba(255,255,255,0.08)",
+        color: studentName.trim() ? "#0a0a1a" : "rgba(255,255,255,0.3)", letterSpacing:".04em", textTransform:"uppercase", transition:"all .3s",
+      }}>Start Review →</button>
+    </div>
+  );
+}
+
+// --- Generic MC section factory ---
+function useMC(questions) {
+  const [answers, setAnswers] = useState({});
+  const [revealed, setRevealed] = useState(false);
+  const select = (qi, oi) => { if (!revealed) setAnswers(a => ({ ...a, [qi]: oi })); };
+  const allAnswered = Object.keys(answers).length === questions.length;
+  const score = questions.reduce((s, q, i) => s + (answers[i] === q.correct ? 1 : 0), 0);
+  const submit = () => setRevealed(true);
+  return { answers, revealed, select, allAnswered, score, submit };
+}
+
+// --- DATA TYPES ---
+function DataTypesSection({ onNext, setScore: setSc }) {
+  const qs = DATA_TYPE_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, data_types: score})); }, [revealed]);
+  return (
+    <div>
+      <SectionHeader icon="🗂️" title="Data Types: Quantitative vs Qualitative" subtitle="Classify each example. Quantitative = numbers you can measure/calculate. Qualitative = categories or labels." />
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12 }}><strong style={{ color:"#00b4d8" }}>{qi+1}.</strong> {q.q}</div>
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+            {q.opts.map((o, oi) => <PillButton key={oi} text={o} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+          </div>
+          {revealed && q.note && <div style={{ fontSize:12, color:"#fbbf24", marginTop:8 }}>💡 {q.note}</div>}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- CHART PICKER ---
+function ChartPickerSection({ onNext, setScore: setSc }) {
+  const qs = CHART_PICKER_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, chart_picker: score})); }, [revealed]);
+  return (
+    <div>
+      <SectionHeader icon="📊" title="Pick the Right Chart" subtitle="Read each scenario and choose the best chart type." />
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12, lineHeight:1.55 }}><strong style={{ color:"#00b4d8" }}>{qi+1}.</strong> {q.scenario}</div>
+          {q.opts.map((o, oi) => <OptionButton key={oi} text={o} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+          {revealed && <div style={{ fontSize:12, color:"#06d6a0", marginTop:6 }}>💡 {q.why}</div>}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- GRAPH READING ---
+function GraphReadingSection({ onNext, setScore: setSc }) {
+  const [gIdx, setGIdx] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [revealed, setRevealed] = useState(false);
+  const [totalScore, setTotalScore] = useState(0);
+  const g = GRAPH_READING_QS[gIdx];
+  const allAnswered = Object.keys(answers).length === g.questions.length;
+  const graphScore = g.questions.reduce((s, q, i) => s + (answers[i] === q.correct ? 1 : 0), 0);
+
+  function submit() { setRevealed(true); setTotalScore(t => t + graphScore); }
+  function nextGraph() {
+    if (gIdx < GRAPH_READING_QS.length - 1) { setGIdx(gIdx+1); setAnswers({}); setRevealed(false); }
+    else { setSc(s => ({...s, graph_reading: totalScore})); onNext(); }
+  }
+
+  return (
+    <div>
+      <SectionHeader icon="📈" title={`Read the Graph (${gIdx+1}/${GRAPH_READING_QS.length})`} subtitle={g.title} />
+      {g.chartType === "scatter" && <MiniScatter points={g.points} xLabel={g.xLabel} yLabel={g.yLabel} />}
+      {g.chartType === "line" && <MiniLine labels={g.lineData.labels} values={g.lineData.values} xLabel={g.xLabel} yLabel={g.yLabel} />}
+      {g.questions.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12 }}>{q.q}</div>
+          {q.opts.map((o, oi) => <OptionButton key={oi} text={o} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => !revealed && setAnswers(a=>({...a,[qi]:oi}))} />)}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={nextGraph} score={graphScore} total={g.questions.length} />
+    </div>
+  );
+}
+
+// --- MISLEADING GRAPHS ---
+function MisleadingSection({ onNext, setScore: setSc }) {
+  const qs = MISLEADING_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, misleading: score})); }, [revealed]);
+
+  return (
+    <div>
+      <SectionHeader icon="🎭" title="Spot the Misleading Graph Trick" subtitle="Read each scenario and identify the misleading technique." />
+      <div style={{ ...cardStyle, borderColor:"rgba(0,180,216,0.15)", marginBottom:20 }}>
+        <div style={{ fontSize:12, fontWeight:700, color:"#00b4d8", marginBottom:8, textTransform:"uppercase", letterSpacing:".06em" }}>Truncated Axis Demo</div>
+        <div style={{ fontSize:13, color:"rgba(255,255,255,0.6)", marginBottom:12 }}>Same data (Instagram 61% vs Snapchat 55%), two very different feelings:</div>
+        <div style={{ display:"flex", gap:20, flexWrap:"wrap" }}>
+          <div style={{ flex:1, minWidth:180 }}>
+            <div style={{ fontSize:11, color:"#06d6a0", marginBottom:4 }}>✓ Honest (starts at 0)</div>
+            <MiniBar labels={["Snap","Insta"]} values={[55,61]} w={200} h={140} />
+          </div>
+          <div style={{ flex:1, minWidth:180 }}>
+            <div style={{ fontSize:11, color:"#ef476f", marginBottom:4 }}>✗ Truncated (starts at 50)</div>
+            <svg viewBox="0 0 200 140" style={{ width:"100%", maxWidth:200, display:"block" }}>
+              <rect x="40" y="10" width="120" height="90" fill="rgba(255,255,255,0.02)" rx="4"/>
+              <rect x="55" y={10 + 90 * (1 - (55-50)/20)} width="35" height={90 * (55-50)/20} fill="#00b4d8" opacity={0.8} rx={3}/>
+              <rect x="110" y={10 + 90 * (1 - (61-50)/20)} width="35" height={90 * (61-50)/20} fill="#00b4d8" opacity={0.8} rx={3}/>
+              <text x="72" y="125" textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize="9">Snap</text>
+              <text x="127" y="125" textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize="9">Insta</text>
+              <text x="35" y="105" textAnchor="end" fill="rgba(255,255,255,0.3)" fontSize="8">50</text>
+              <text x="35" y="15" textAnchor="end" fill="rgba(255,255,255,0.3)" fontSize="8">70</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:4, lineHeight:1.55, fontStyle:"italic" }}>"{q.scenario}"</div>
+          <div style={{ fontSize:13, color:"rgba(255,255,255,0.6)", marginBottom:12 }}>{q.q}</div>
+          {q.opts.map((o, oi) => <OptionButton key={oi} text={o} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- CORRELATION vs CAUSATION ---
+function CorrCauseSection({ onNext, setScore: setSc }) {
+  const qs = CORR_CAUSE_QS;
+  const [answers, setAnswers] = useState({});
+  const [revealed, setRevealed] = useState(false);
+  const allAnswered = Object.keys(answers).length === qs.length;
+  const score = qs.reduce((s, q, i) => s + (answers[i] === q.answer ? 1 : 0), 0);
+  function submit() { setRevealed(true); setSc(s => ({...s, corr_cause: score})); }
+  const opts = ["Correlation","Causation"];
+  return (
+    <div>
+      <SectionHeader icon="🔗" title="Correlation vs Causation" subtitle="'Related' doesn't mean 'responsible.' Decide: correlation or causation?" />
+      <div style={{ ...cardStyle, borderColor:"rgba(6,214,160,0.2)" }}>
+        <div style={{ fontSize:13, color:"rgba(255,255,255,0.6)", lineHeight:1.6 }}>
+          <strong style={{ color:"#06d6a0" }}>Correlation</strong> = two variables move together.<br/>
+          <strong style={{ color:"#00b4d8" }}>Causation</strong> = changing one MAKES the other change.<br/>
+          <span style={{ color:"rgba(255,255,255,0.4)" }}>Watch for confounders — a third variable that explains both!</span>
+        </div>
+      </div>
+      {qs.map((q, i) => (
+        <div key={i} style={cardStyle}>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12, lineHeight:1.55 }}><strong style={{ color:"#00b4d8" }}>{i+1}.</strong> {q.statement}</div>
+          <div style={{ display:"flex", gap:8 }}>
+            {opts.map(o => <PillButton key={o} text={o} selected={answers[i]===o} correct={o===q.answer} revealed={revealed} onClick={() => !revealed && setAnswers(a=>({...a,[i]:o}))} />)}
+          </div>
+          {revealed && <div style={{ fontSize:12, color: answers[i]===q.answer ? "#06d6a0" : "#ef476f", marginTop:8 }}>{answers[i]===q.answer ? "✓ " : "✗ "}{q.explain}</div>}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- PYTHON TRACING ---
+function PyTracingSection({ onNext, setScore: setSc }) {
+  const qs = PY_TRACING_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, py_tracing: score})); }, [revealed]);
+  return (
+    <div>
+      <SectionHeader icon="🐍" title="Trace the Code" subtitle="Read each program carefully and predict what it prints." />
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <CodeBlock code={q.code} />
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12 }}>{q.q}</div>
+          {q.opts.map((o, oi) => <OptionButton key={oi} text={o.replace(/\\n/g, ", ")} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- PYTHON DEBUG ---
+function PyDebugSection({ onNext, setScore: setSc }) {
+  const qs = PY_DEBUG_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, py_debug: score})); }, [revealed]);
+  return (
+    <div>
+      <SectionHeader icon="🐛" title="Debug the Code" subtitle="Each program has a bug. Find the fix!" />
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <CodeBlock code={q.code} />
+          <div style={{ fontSize:12, color:"#ef476f", marginBottom:8, fontFamily:"'JetBrains Mono',monospace" }}>Error: {q.error}</div>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12 }}>{q.q}</div>
+          {q.opts.map((o, oi) => <OptionButton key={oi} text={o} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- PYTHON FUNCTIONS ---
+function PyFunctionsSection({ onNext, setScore: setSc }) {
+  const qs = PY_FUNCTIONS_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, py_functions: score})); }, [revealed]);
+  return (
+    <div>
+      <SectionHeader icon="⚙️" title="Functions & Return Values" subtitle="Trace through each function call and predict the output." />
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <CodeBlock code={q.code} />
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12 }}>{q.q}</div>
+          {q.opts.map((o, oi) => <OptionButton key={oi} text={o.replace(/\\n/g, ", ")} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+          {revealed && q.explain && <div style={{ fontSize:12, color:"#06d6a0", marginTop:6 }}>💡 {q.explain}</div>}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- MATPLOTLIB ---
+function PyMatplotlibSection({ onNext, setScore: setSc }) {
+  const qs = PY_MPL_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, py_matplotlib: score})); }, [revealed]);
+  return (
+    <div>
+      <SectionHeader icon="🎨" title="Matplotlib Knowledge" subtitle="Test what you know about Python's charting library." />
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12 }}><strong style={{ color:"#00b4d8" }}>{qi+1}.</strong> {q.q}</div>
+          {q.opts.map((o, oi) => <OptionButton key={oi} text={o} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- VOCAB CYBER ---
+function VocabCyberSection({ onNext, setScore: setSc }) {
+  const qs = VOCAB_CYBER_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, vocab_cyber: score})); }, [revealed]);
+  return (
+    <div>
+      <SectionHeader icon="📖" title="Cybersecurity Vocabulary" subtitle="Match each term with its correct definition." />
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <div style={{ fontSize:15, fontWeight:700, color:"#00b4d8", marginBottom:12 }}>{qi+1}. {q.term}</div>
+          {q.options.map((o, oi) => <OptionButton key={oi} text={o} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- CIA TRIAD ---
+function CIASection({ onNext, setScore: setSc }) {
+  const [answers, setAnswers] = useState({});
+  const [revealed, setRevealed] = useState(false);
+  const opts = ["Confidentiality", "Integrity", "Availability"];
+  const allAnswered = Object.keys(answers).length === CIA_SCENARIOS.length;
+  const score = CIA_SCENARIOS.reduce((s, sc, i) => s + (answers[i] === sc.correct ? 1 : 0), 0);
+  function submit() { setRevealed(true); setSc(s => ({...s, cia_triad: score})); }
+  return (
+    <div>
+      <SectionHeader icon="🔺" title="CIA Triad Scenarios" subtitle="Decide which goal of cybersecurity is being violated." />
+      <div style={{ ...cardStyle, borderColor:"rgba(0,180,216,0.15)", marginBottom:20 }}>
+        <div style={{ display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
+          {[["🔒","Confidentiality","Only the right people see the data","#00b4d8"],["✅","Integrity","Data is accurate and unchanged","#06d6a0"],["🌐","Availability","Data is accessible when needed","#fbbf24"]].map(([ic,t,d,c]) => (
+            <div key={t} style={{ flex:"1 1 150px", textAlign:"center", padding:"12px 8px" }}>
+              <div style={{ fontSize:24 }}>{ic}</div>
+              <div style={{ fontSize:13, fontWeight:700, color:c }}>{t}</div>
+              <div style={{ fontSize:11, color:"rgba(255,255,255,0.4)" }}>{d}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      {CIA_SCENARIOS.map((s, i) => (
+        <div key={i} style={cardStyle}>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.8)", marginBottom:14, lineHeight:1.55 }}><strong style={{ color:"#fff" }}>{i+1}.</strong> {s.scenario}</div>
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+            {opts.map(o => <PillButton key={o} text={o} selected={answers[i]===o} correct={o===s.correct} revealed={revealed} onClick={() => !revealed && setAnswers(a=>({...a,[i]:o}))} />)}
+          </div>
+          {revealed && <div style={{ fontSize:12, color: answers[i]===s.correct ? "#06d6a0" : "#ef476f", marginTop:8 }}>{answers[i]===s.correct ? "✓ " : "✗ "}{s.explanation}</div>}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={CIA_SCENARIOS.length} />
+    </div>
+  );
+}
+
+// --- THREATS ---
+function ThreatsSection({ onNext, setScore: setSc }) {
+  const [answers, setAnswers] = useState({});
+  const [revealed, setRevealed] = useState(false);
+  const allAnswered = Object.keys(answers).length === THREAT_SCENARIOS.length;
+  const score = THREAT_SCENARIOS.reduce((s, sc, i) => s + (answers[i] === sc.correct ? 1 : 0), 0);
+  function submit() { setRevealed(true); setSc(s => ({...s, threats: score})); }
+  return (
+    <div>
+      <SectionHeader icon="⚠️" title="Identify the Threat" subtitle="Read each scenario and pick the type of cyber threat." />
+      {THREAT_SCENARIOS.map((s, i) => (
+        <div key={i} style={cardStyle}>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.8)", marginBottom:14, lineHeight:1.55, fontStyle:"italic" }}>"{s.scenario}"</div>
+          <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+            {s.options.map(o => <PillButton key={o} text={o} selected={answers[i]===o} correct={o===s.correct} revealed={revealed} onClick={() => !revealed && setAnswers(a=>({...a,[i]:o}))} />)}
+          </div>
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={THREAT_SCENARIOS.length} />
+    </div>
+  );
+}
+
+// --- PASSWORDS ---
+function PasswordsSection({ onNext, setScore: setSc }) {
+  const qs = PASSWORD_QS;
+  const { answers, revealed, select, allAnswered, score, submit } = useMC(qs);
+  useEffect(() => { if (revealed) setSc(s => ({...s, passwords: score})); }, [revealed]);
+  return (
+    <div>
+      <SectionHeader icon="🔑" title="Password Strength" subtitle="Judge how strong each password is and how long it takes to crack." />
+      <div style={{ ...cardStyle, borderColor:"rgba(239,71,111,0.2)", marginBottom:20 }}>
+        <div style={{ fontSize:12, fontWeight:700, color:"#ef476f", marginBottom:6, textTransform:"uppercase", letterSpacing:".06em" }}>Top 5 Worst Passwords</div>
+        <div style={{ fontSize:13, color:"rgba(255,255,255,0.5)", fontFamily:"monospace" }}>123456 · password · 123456789 · qwerty · abc123</div>
+        <div style={{ fontSize:11, color:"rgba(255,255,255,0.3)", marginTop:6 }}>Good passwords: 12+ characters, mix UPPER/lower/numb3rs/symb@ls, use passphrases!</div>
+      </div>
+      {qs.map((q, qi) => (
+        <div key={qi} style={cardStyle}>
+          <div style={{ fontSize:18, fontWeight:700, color:"#fff", fontFamily:"'JetBrains Mono',monospace", marginBottom:4 }}>{q.pw}</div>
+          <div style={{ fontSize:12, color:"rgba(255,255,255,0.4)", marginBottom:12 }}>Time to crack: {q.time}</div>
+          <div style={{ fontSize:14, color:"rgba(255,255,255,0.85)", marginBottom:12 }}>{q.q}</div>
+          {q.opts.map((o, oi) => <OptionButton key={oi} text={o} selected={answers[qi]===oi} correct={oi===q.correct} revealed={revealed} onClick={() => select(qi, oi)} />)}
+        </div>
+      ))}
+      <BottomNav allAnswered={allAnswered} revealed={revealed} onSubmit={submit} onNext={onNext} score={score} total={qs.length} />
+    </div>
+  );
+}
+
+// --- ENCRYPT ---
+function EncryptSection({ onNext, setScore: setSc }) {
+  const resultsRef = useRef({});
+  const [allDone, setAllDone] = useState(false);
+  function handleResult(i, correct) {
+    resultsRef.current[i] = correct;
+    if (Object.keys(resultsRef.current).length === ENCRYPT_PROBLEMS.length) {
+      const pts = Object.values(resultsRef.current).filter(Boolean).length;
+      setSc(s => ({...s, encrypt: pts})); setAllDone(true);
+    }
+  }
+  return (
+    <div>
+      <SectionHeader icon="🔒" title="Caesar Cipher — Encrypt" subtitle="Shift each letter forward by the given key. Type the ciphertext." />
+      {ENCRYPT_PROBLEMS.map((p, i) => (
+        <div key={i}>
+          <AlphabetRef shift={p.shift} />
+          <CipherInput label={<span>Encrypt <strong style={{ color:"#fff", fontFamily:"monospace", fontSize:16, letterSpacing:".1em" }}>{p.plain}</strong> with shift = <strong style={{ color:"#00b4d8" }}>{p.shift}</strong></span>} correctAnswer={p.answer} onResult={c => handleResult(i, c)} />
+        </div>
+      ))}
+      {allDone && <div style={{ textAlign:"center", marginTop:12 }}>
+        <div style={{ color:"#06d6a0", fontSize:15, fontWeight:700, marginBottom:14 }}>Section complete!</div>
+        <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+      </div>}
+    </div>
+  );
+}
+
+// --- DECRYPT ---
+function DecryptSection({ onNext, setScore: setSc }) {
+  const resultsRef = useRef({});
+  const [allDone, setAllDone] = useState(false);
+  function handleResult(i, correct) {
+    resultsRef.current[i] = correct;
+    if (Object.keys(resultsRef.current).length === DECRYPT_PROBLEMS.length) {
+      const pts = Object.values(resultsRef.current).filter(Boolean).length;
+      setSc(s => ({...s, decrypt: pts})); setAllDone(true);
+    }
+  }
+  return (
+    <div>
+      <SectionHeader icon="🔓" title="Caesar Cipher — Decrypt" subtitle="Shift each letter BACKWARD to find the original message." />
+      {DECRYPT_PROBLEMS.map((p, i) => (
+        <div key={i}>
+          <AlphabetRef shift={p.shift} />
+          <CipherInput label={<span>Decrypt <strong style={{ color:"#ef476f", fontFamily:"monospace", fontSize:16, letterSpacing:".1em" }}>{p.cipher}</strong> with shift = <strong style={{ color:"#00b4d8" }}>{p.shift}</strong> (shift back)</span>} correctAnswer={p.answer} onResult={c => handleResult(i, c)} />
+        </div>
+      ))}
+      {allDone && <div style={{ textAlign:"center", marginTop:12 }}>
+        <div style={{ color:"#06d6a0", fontSize:15, fontWeight:700, marginBottom:14 }}>Section complete!</div>
+        <button onClick={onNext} style={nextBtnStyle}>Next Section →</button>
+      </div>}
+    </div>
+  );
+}
+
+// --- MYSTERY ---
+function MysterySection({ onNext, setScore: setSc }) {
+  const resultsRef = useRef({});
+  const [allDone, setAllDone] = useState(false);
+  function handleResult(i, correct) {
+    resultsRef.current[i] = correct;
+    if (Object.keys(resultsRef.current).length === MYSTERY_MESSAGES.length) {
+      const pts = Object.values(resultsRef.current).filter(Boolean).length;
+      setSc(s => ({...s, mystery: pts})); setAllDone(true);
+    }
+  }
+  return (
+    <div>
+      <SectionHeader icon="🕵️" title="Mystery Messages" subtitle="Crack the intercepted messages! Use the hint to figure out the shift." />
+      {MYSTERY_MESSAGES.map((m, i) => (
+        <div key={i} style={cardStyle}>
+          <div style={{ fontSize:11, color:"#fbbf24", marginBottom:6 }}>💡 Hint: {m.hint}</div>
+          <AlphabetRef shift={m.shift} />
+          <CipherInput label={<span>Decode: <strong style={{ color:"#ef476f", fontFamily:"monospace", fontSize:16, letterSpacing:".1em" }}>{m.cipher}</strong></span>} correctAnswer={m.answer} onResult={c => handleResult(i, c)} />
+        </div>
+      ))}
+      {allDone && <div style={{ textAlign:"center", marginTop:12 }}>
+        <div style={{ color:"#06d6a0", fontSize:15, fontWeight:700, marginBottom:14 }}>All messages decoded!</div>
+        <button onClick={onNext} style={nextBtnStyle}>See Results →</button>
+      </div>}
+    </div>
+  );
+}
+
+// --- RESULTS ---
+function Results({ score, studentName }) {
+  const sections = [
+    { key:"data_types", label:"Data Types", max: DATA_TYPE_QS.length, group:"Data & Viz" },
+    { key:"chart_picker", label:"Chart Picker", max: CHART_PICKER_QS.length, group:"Data & Viz" },
+    { key:"graph_reading", label:"Read Graphs", max: GRAPH_READING_QS.reduce((s,g)=>s+g.questions.length,0), group:"Data & Viz" },
+    { key:"misleading", label:"Misleading Graphs", max: MISLEADING_QS.length, group:"Data & Viz" },
+    { key:"corr_cause", label:"Corr vs Cause", max: CORR_CAUSE_QS.length, group:"Data & Viz" },
+    { key:"py_tracing", label:"Trace Code", max: PY_TRACING_QS.length, group:"Python" },
+    { key:"py_debug", label:"Debug", max: PY_DEBUG_QS.length, group:"Python" },
+    { key:"py_functions", label:"Functions", max: PY_FUNCTIONS_QS.length, group:"Python" },
+    { key:"py_matplotlib", label:"Matplotlib", max: PY_MPL_QS.length, group:"Python" },
+    { key:"vocab_cyber", label:"Vocabulary", max: VOCAB_CYBER_QS.length, group:"Cyber" },
+    { key:"cia_triad", label:"CIA Triad", max: CIA_SCENARIOS.length, group:"Cyber" },
+    { key:"threats", label:"Threats", max: THREAT_SCENARIOS.length, group:"Cyber" },
+    { key:"passwords", label:"Passwords", max: PASSWORD_QS.length, group:"Cyber" },
+    { key:"encrypt", label:"Encrypt", max: ENCRYPT_PROBLEMS.length, group:"Cyber" },
+    { key:"decrypt", label:"Decrypt", max: DECRYPT_PROBLEMS.length, group:"Cyber" },
+    { key:"mystery", label:"Mystery", max: MYSTERY_MESSAGES.length, group:"Cyber" },
+  ];
+  const totalPts = sections.reduce((s,sec) => s + (score[sec.key] || 0), 0);
+  const totalMax = sections.reduce((s,sec) => s + sec.max, 0);
+  const pct = Math.round(totalPts / totalMax * 100);
+  const groupColors = { "Data & Viz":"#00b4d8", "Python":"#06d6a0", "Cyber":"#ef476f" };
+
+  return (
+    <div style={{ textAlign:"center" }}>
+      <div style={{ fontSize:56, marginBottom:8 }}>🏆</div>
+      <h2 style={{ fontSize:26, fontWeight:900, color:"#fff", marginBottom:4 }}>Great work, {studentName}!</h2>
+      <div style={{ fontSize:48, fontWeight:900, background:accentGrad, WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent", marginBottom:4 }}>{pct}%</div>
+      <div style={{ fontSize:15, color:"rgba(255,255,255,0.45)", marginBottom:28 }}>{totalPts} / {totalMax} points</div>
+      <div style={{ maxWidth:500, margin:"0 auto", textAlign:"left" }}>
+        {["Data & Viz","Python","Cyber"].map(grp => {
+          const grpSections = sections.filter(s => s.group === grp);
+          const grpPts = grpSections.reduce((s,sec) => s + (score[sec.key]||0), 0);
+          const grpMax = grpSections.reduce((s,sec) => s + sec.max, 0);
+          return (
+            <div key={grp} style={{ marginBottom:20 }}>
+              <div style={{ fontSize:12, fontWeight:700, color: groupColors[grp], textTransform:"uppercase", letterSpacing:".06em", marginBottom:8 }}>{grp} — {grpPts}/{grpMax}</div>
+              {grpSections.map(sec => {
+                const pts = score[sec.key] || 0;
+                const pctBar = Math.round(pts / sec.max * 100);
+                return (
+                  <div key={sec.key} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:6 }}>
+                    <div style={{ width:110, fontSize:12, color:"rgba(255,255,255,0.6)" }}>{sec.label}</div>
+                    <div style={{ flex:1, height:8, background:"rgba(255,255,255,0.06)", borderRadius:999, overflow:"hidden" }}>
+                      <div style={{ width:pctBar+"%", height:"100%", background: pctBar===100 ? "#06d6a0" : groupColors[grp], borderRadius:999, transition:"width 0.5s" }} />
+                    </div>
+                    <div style={{ width:40, fontSize:12, color:"rgba(255,255,255,0.4)", textAlign:"right" }}>{pts}/{sec.max}</div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ ...cardStyle, maxWidth:500, margin:"24px auto 0", borderColor:"rgba(6,214,160,0.2)" }}>
+        <div style={{ fontSize:13, color:"rgba(255,255,255,0.5)", lineHeight:1.6 }}>
+          {pct >= 90 ? "🌟 Outstanding — you've mastered all three units!" :
+           pct >= 70 ? "💪 Solid work! Review the sections where you lost points." :
+           pct >= 50 ? "📚 Good effort — keep studying the areas highlighted in red." :
+           "🔄 Don't worry — review the notes and try again. You've got this!"}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// APP
+// ═══════════════════════════════════════════════════════════════
+
+function App() {
+  const [idx, setIdx] = useState(0);
+  const [studentName, setStudentName] = useState("");
+  const [score, setScore] = useState({});
+  const section = SECTIONS[idx];
+  const goNext = () => { setIdx(Math.min(idx + 1, SECTIONS.length - 1)); window.scrollTo(0, 0); };
+
+  const sectionMap = {
+    welcome:      <Welcome onNext={goNext} studentName={studentName} setStudentName={setStudentName} />,
+    data_types:   <DataTypesSection onNext={goNext} setScore={setScore} />,
+    chart_picker: <ChartPickerSection onNext={goNext} setScore={setScore} />,
+    graph_reading:<GraphReadingSection onNext={goNext} setScore={setScore} />,
+    misleading:   <MisleadingSection onNext={goNext} setScore={setScore} />,
+    corr_cause:   <CorrCauseSection onNext={goNext} setScore={setScore} />,
+    py_tracing:   <PyTracingSection onNext={goNext} setScore={setScore} />,
+    py_debug:     <PyDebugSection onNext={goNext} setScore={setScore} />,
+    py_functions: <PyFunctionsSection onNext={goNext} setScore={setScore} />,
+    py_matplotlib:<PyMatplotlibSection onNext={goNext} setScore={setScore} />,
+    vocab_cyber:  <VocabCyberSection onNext={goNext} setScore={setScore} />,
+    cia_triad:    <CIASection onNext={goNext} setScore={setScore} />,
+    threats:      <ThreatsSection onNext={goNext} setScore={setScore} />,
+    passwords:    <PasswordsSection onNext={goNext} setScore={setScore} />,
+    encrypt:      <EncryptSection onNext={goNext} setScore={setScore} />,
+    decrypt:      <DecryptSection onNext={goNext} setScore={setScore} />,
+    mystery:      <MysterySection onNext={goNext} setScore={setScore} />,
+    results:      <Results score={score} studentName={studentName} />,
+  };
+
+  // Group nav
+  const groups = [
+    { label:"", sections:["welcome"] },
+    { label:"Data & Viz", sections:["data_types","chart_picker","graph_reading","misleading","corr_cause"], color:"#00b4d8" },
+    { label:"Python", sections:["py_tracing","py_debug","py_functions","py_matplotlib"], color:"#06d6a0" },
+    { label:"Cybersecurity", sections:["vocab_cyber","cia_triad","threats","passwords","encrypt","decrypt","mystery"], color:"#ef476f" },
+    { label:"", sections:["results"] },
+  ];
+
+  const pct = Math.round((idx / (SECTIONS.length - 1)) * 100);
+
+  return (
+    <div style={{ maxWidth:720, margin:"0 auto", padding:"24px 16px 80px" }}>
+      {/* Progress */}
+      {idx > 0 && idx < SECTIONS.length - 1 && (
+        <div style={{ marginBottom:6 }}>
+          <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:"rgba(255,255,255,0.3)", marginBottom:4 }}>
+            <span>{SECTION_META[section]?.icon} {SECTION_META[section]?.label}</span>
+            <span>{idx}/{SECTIONS.length - 2}</span>
+          </div>
+          <div style={{ width:"100%", background:"#1a1a2e", borderRadius:999, height:6, overflow:"hidden" }}>
+            <div style={{ width:pct+"%", height:"100%", background:accentGrad, borderRadius:999, transition:"width 0.5s" }} />
+          </div>
+        </div>
+      )}
+      {/* Nav pills */}
+      {idx > 0 && (
+        <div style={{ marginBottom:20, overflowX:"auto", paddingBottom:4 }}>
+          <div style={{ display:"flex", gap:4, flexWrap:"wrap", justifyContent:"center" }}>
+            {groups.filter(g => g.sections.length > 0).map(g => g.sections.map(s => {
+              const si = SECTIONS.indexOf(s);
+              const m = SECTION_META[s];
+              const isCurrent = si === idx;
+              const visited = si < idx;
+              return <button key={s} onClick={() => si <= idx && setIdx(si)} style={{
+                padding:"4px 10px", fontSize:10, fontWeight: isCurrent ? 800 : 500,
+                border:"none", borderRadius:999, cursor: si <= idx ? "pointer" : "default",
+                background: isCurrent ? accentGrad : visited ? "rgba(6,214,160,0.12)" : "rgba(255,255,255,0.04)",
+                color: isCurrent ? "#0a0a1a" : visited ? "#06d6a0" : "rgba(255,255,255,0.25)",
+                transition:"all .2s", textTransform:"uppercase", letterSpacing:".03em", whiteSpace:"nowrap",
+              }}>{m?.icon} {m?.label}</button>;
+            })).flat()}
+          </div>
+        </div>
+      )}
+      {/* Content */}
+      <div key={idx} className="fade-up">
+        {sectionMap[section]}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
